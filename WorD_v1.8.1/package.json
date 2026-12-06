@@ -1,0 +1,15 @@
+{
+  "name": "word-party",
+  "version": "1.8.1",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "google-auth-library": "^10.0.0"
+  }
+}
