@@ -1,0 +1,135 @@
+# WorD v2.2 — Animated Cosmetics
+
+Original mode: 10 new tile skins, 10 new backgrounds, animated options starting at Level 45, animated selected existing high-tier frames and emblems, full tile/background preview gallery, and a local cosmetic-motion toggle. Reduced motion is respected. No changes to XP/RP, cloud schema, dictionary or Kids Mode.
+
+# WorD v2.1 — Kids Progression
+
+Kids Mode now accepts the full Original dictionary; curated familiar words remain the source of puzzles, hints and recommendations. Every correct answer earns 10 Kids XP, with 50 XP to Level 2 and +5 XP per successive level. Progress is saved locally by nickname, with server-confirmed answer counters to avoid duplicate credits on polling or refresh. It is separate from Original XP/RP, does not unlock cosmetics, and does not sync across devices. Existing private rooms support 2–4 players, spectators, stars and explicit winners/ties; no Ranked. The full dictionary is not a child-content filter: advanced or mature vocabulary submitted by another participant may appear in results. Deploy `WorD_v2.1_kids_progress`; no new environment variables or SQL.
+
+## v2.0 — Historical Kids Mode release
+
+Use the Original / Kids switch at the top of the homepage. The selected edition is saved when you use the switch. Leave an existing room before switching. Kids invitations include the edition in the URL. Kids and Original rooms are separate; join the correct edition when using a room code.
+
+Kids Mode: private rooms (including spectators), Solo Practice, and a separate deterministic five-round Daily Challenge. The server generates solvable puzzles from a curated vocabulary list (including common plurals and verb forms). Two letters in Easy; three in Challenge. The original endpoint/interior letter rules still apply. Choose 60, 90 or 120 seconds and 5, 10, 15 or 20 rounds; Daily uses two letters, 90 seconds and five rounds. Each correct answer earns one star. A hint displays an example word's first and last letters and length. Solo rounds end immediately after a correct answer; multiplayer rounds end when all participants answer or the timer expires. The game reveals possible answers at the end. No first-answer speed bonus or modifiers. Stars are match-only. In v2.1 separate local Kids XP was added; Kids Mode does not update existing Original Mode account or guest statistics.
+
+Use a fun nickname and private room codes with family or known friends. Kids Mode hides account and ranked/cosmetic profile controls, avoids external dictionary links, and does not require sign-in. A previously signed-in browser retains its existing session, but Kids games do not award Original progression and other players cannot inspect its public account profile in Kids rooms. This is a simplified vocabulary edition, not age verification, content moderation or a parental-control system.
+
+Deploy folder `WorD_v2.0_kids` using the same existing Render environment and database. No SQL migration is needed beyond v1.9. Run `npm test` to check all modes, including the Kids vocabulary, hints, guaranteed puzzles, role isolation and progression protection. Browser interface and live hosting still require validation.
+
+# WorD v1.8 — Spectator mode
+
+Private casual and private ranked rooms support 2–4 competing players (2 in Word Duel) and up to 12 spectators. Use Join as spectator on the homepage to watch an existing room, including a match already in progress. In a lobby, choose I’m ready or Spectate; a spectator may select Join as player · Ready if a playing seat is available. The last player cannot switch to spectator, and spectators cannot become players during a match. The host transfers to another player if the host switches roles. Spectators see revealed letters, the timer, leaderboard and round/final results, but cannot submit letters/words, vote, control the game or earn match XP/RP. Public ranked matchmaking and solo modes do not accept spectators. The community snapshot reports connected players and spectators separately. No database changes are needed.
+
+Deploy: upload the `WorD_v1.8_spectate` folder to GitHub and set the Render Root Directory to `WorD_v1.8_spectate`. Preserve all environment variables.
+
+---
+
+# WorD v1.7.2 — Title collection
+
+20 additional XP-based titles, 26 total, through Level 100. Existing titles and unlock levels are preserved. New titles appear in the profile title selector and both reward notifications when earned. Already-qualified players can equip them immediately. No database changes. Upload `WorD_v1.7.2_titles` and use that exact Render Root Directory; retain all environment variables.
+
+# WorD v1.7 — Legendary accessories & rank previews
+
+Adds 15 ornamental frames and 18 line-art emblems; existing cosmetics retain IDs and unlock levels. New unlocks are XP-level based through level 100. All 25 illustrated rank crests plus Omega have preview dialogs, accessible without entering ranked matchmaking. All new cosmetics participate in the existing reward announcements. No database changes required.
+
+# WorD v1.6.2 — Transparent rank crests
+
+All 25 illustrated rank assets now use transparent WebP backgrounds across rank cards, player profiles, leaderboards, avatar collections and reward ceremonies. Omega remains a text symbol. The original rank reference chart is unchanged. Existing artwork was processed rather than redesigned; some faint glow or matte may remain at edges.
+
+**Upgrade:** extract the ZIP, upload the entire `WorD_v1.6_badges` folder to the GitHub repository root, commit to `main`, and set Render Root Directory to `WorD_v1.6_badges`. Keep `npm install`, `npm start` and existing environment variables unchanged.
+
+- Full-screen level-up and ranked promotion ceremonies with animated rewards, confetti, actual accessory previews and rank crests.
+- Existing Progress updates remain visible after dismissing the ceremony. Ordinary XP and RP changes continue to appear in the feed without a full-screen interruption.
+- Ranked ceremonies wait for match completion; casual ceremonies appear on results, but yield and requeue if a new active round begins. Continue or Escape dismisses a ceremony. Reduced-motion preferences are respected.
+- Reward notifications are session-local; existing cloud and guest progression, dictionary and SEO are unchanged.
+
+# WorD v1.4 — Modes, modifiers and progression
+
+A dependency-free Node.js game for 2–4 players or solo practice. This release replaces the earlier small v1.1 patch.
+
+## Update your existing Render deployment (browser only)
+1. Unzip the release. On GitHub open the existing repository's root, where the `WorD` folder already lives.
+2. Choose **Add file > Upload files**. Drag the new `WorD` folder from the extracted archive into the repository root. Confirm paths are `WorD/server.js`, `WorD/public/index.html`, etc., not `WorD/WorD/server.js`. Existing paths are replaced in the new commit. Commit to `main`.
+3. In Render, retain the existing settings: Node, root directory `WorD`, build `npm install`, start `npm start`. Auto-deploy or choose Manual Deploy > Deploy latest commit. Wait for the service to show Live, then open the same site and refresh. Old active rooms will be cleared on restart. No Node installation on a player's device is required.
+
+## Rules and modes
+Choose a secret A–Z letter; reveal occurs after all active players lock in. A valid word consumes two selected letter occurrences at its endpoints and all remaining occurrences in the interior. Extras are allowed; repeated letters require separate positions.
+
+- Classic: best word length + first valid answer bonus; improve your word until the timer ends.
+- Blitz: first valid answer immediately ends the round and earns 1 point.
+- Vocabulary Master: only the longest valid answer earns length points; ties each receive their length points.
+- Survival: three lives, lose one when missing a solvable round; no penalty for a dictionary-impossible round. Eliminated players spectate. Last remaining survivor wins; if the selected round limit is reached or all remaining players are eliminated together, lives then score determine the winner(s). Scoring uses Classic rules.
+- Solo Practice: generated solvable puzzles with 2–4 letters; Classic scoring including the selected first-answer bonus, with no opponent. Select solo letter count on the home screen.
+
+Defaults: Classic, 30 seconds, 10 rounds, repeated letters allowed, +5 first-answer bonus. Host can change timer (15/30/45/60/90 sec), rounds (5/10/15/20 or unlimited), repeats, and bonus (0/3/5/10) in the lobby; doing so resets readiness. Speed bonus is not used in Blitz or Vocabulary Master. Duplicate-disabled selections reject a letter already locked without revealing other choices. Strict majority of active players can vote to skip only before any valid answer. The host can end a match after a round; the final screen lists winners and allows rematch. Rematch resets scores and returns multiplayer players to the lobby.
+
+All rounds display a dictionary solution count and up to 18 examples (short and long); zero matches means impossible **within the bundled dictionary**, not necessarily in all English. The existing dictionary is derived from Hunspell/SCOWL and CMU pronunciation dictionary and may include obscure terms or miss valid words. See licenses. No external dictionary service is required.
+
+## Connection and limitations
+Session survives refresh or temporary disconnection in the same tab. Host transfers automatically after 45 seconds of inactivity or explicit departure; the host can remove inactive players after 45 seconds. Removing or losing a player mid-round restarts that round without awarding points; fewer than two remaining multiplayer participants ends the match. New players can join only in a lobby. Server memory is ephemeral: restarting Render or waiting past room expiration (two hours since last activity) clears sessions. Run a single instance. Audio requires a browser interaction; mute is saved locally. Reduced-motion preferences are respected. Nicknames use text rendering; server validates permissions, phase tokens, word rules and settings. Basic request and room limits are included, not a comprehensive security audit.
+
+## Local development and tests
+Node 18+; `npm start` then open `http://localhost:3000`; `npm test` runs automated server integration and rules tests. No external runtime dependencies. Browser JS syntax and element references were checked; interactive browser testing was blocked by the test environment's navigation policy. Perform a short live test after deployment (create/join, ready/start, round, results, rematch, solo). This package is not deployed by itself.
+
+## v1.4 expansion (supersedes the v1.1 deployment and mode details above)
+
+**Deployment:** extract the v1.4 archive. Upload the entire `WorD_v1.4` folder from the repository ROOT (not inside an existing folder). In the existing Render service, change Root Directory to `WorD_v1.4`, keep Node, `npm install`, `npm start`, and the Free plan. Save and deploy latest commit if necessary. The same public URL is retained. If reverting, select the previous root directory `WorD 2` (your v1.1 folder). No player-side installation. Ensure active matches are finished before redeploying.
+
+New modes:
+- Time Bomb (2–4): players take turns with a shared timer and no repeated answers; one point per accepted word and one bonus point for each player not holding the bomb at timeout on solvable rounds. Start player rotates each round.
+- Word Duel (exactly 2): start with 100 HP each. At round end each player's best word length plus any speed bonus deals damage to the other. At 0 HP or the round cap, higher remaining HP wins; ties share victory.
+- Co-op (2–4): everyone submits unique words simultaneously. One point per unique word, with shared team total.
+- Escalation (2–4): computer-generated solvable combinations start at two letters; after any solved round, add one letter, capped at eight. Classic scoring. No secret letter selection in this mode.
+- Daily Challenge (solo): deterministic five puzzles per UTC date, 30 seconds per puzzle, length scoring only. Replay permitted, personal best stored in browser, copy final result to share.
+
+Modifiers are optional; as of v1.4.3 they can be combined. Wildcard adds an extra letter tile that can represent any letter and consumes its own position. Mystery adds a letter halfway through; answers are accepted only after the reveal. Forbidden chooses an extra letter not among the selected letters. Minimum requires at least six characters. Combo adds +1 per preceding consecutive solve (capped +5); Underdog adds +2 for players tied for last when scores differ; Double Points doubles awards every fifth round. Modifiers apply to Classic and Solo; the first four also apply to Vocabulary Master and Survival. Other modes disable modifiers. Modifiers can create dictionary-impossible rounds; results indicate this and Survival preserves lives. Daily rules are fixed.
+
+Live condition checker uses the same occurrence and endpoint rules as the server; dictionary validation remains server-side upon submission. Difficulty is based on the filtered solution count (0 impossible, 1–5 extreme, 6–25 hard, 26–100 medium, above 100 easy). Results link to external dictionary definitions rather than bundling definitions. The dictionary may include obscure entries or omit valid words.
+
+Progression is local to the browser, not a server account. 100 XP per level, +10 XP plus earned points per solved round, +5 XP for first answers, +25 XP for a multiplayer match win. Earn extra avatars, titles, tile colors, backgrounds and victory palettes. Local round results, XP, stats and vocabulary collection are saved in localStorage; clearing browser data or using another device loses or separates progression. Results must be observed by the browser to be recorded. No public rankings, accounts, cross-device sync, purchases, or shared persistent statistics. Daily results are copyable text, not server-verified scores.
+
+Testing: npm test covers original functionality plus the new modes, daily determinism, and all seven modifiers. HTML ID checks and client JS syntax checks pass. Interactive browser testing could not be completed because the test environment blocks localhost navigation. Live smoke testing after deploy is recommended. The game still uses ephemeral room storage; redeploys clear rooms.
+
+## v1.4 Ranked Edition (1.4.1)
+Public ranked matchmaking for 2–4 players (choose queue size). Fixed Classic rules: five 30-second rounds, 20 seconds to pick letters, automatic random letter if missed, automatic round advancement. Casual private games never award RP; private ranked rooms use the same rules and RP as public ranked matches. RP is server-calculated: first +30, intermediate places +15/+5, last -15 (minimum zero). Ties average occupied placements; scoreless matches have no RP changes. Sole winners gain +5 RP for a three-or-more win streak and +5 for beating a player with higher pre-match RP. An interrupted match penalizes players who leave or time out by -15; others receive no RP. Queueing is by player count, not rating. The 25 original crest names and artwork are included, with 85 divisions (100 RP per division), plus Omega for unique #1 at 8500 RP or above. The chart did not include Omega artwork, so an omega glyph is used.
+
+Ranked identity is an anonymous random bearer token stored in the browser; it is not a password-based account and cannot be recovered if browser storage is lost. This prototype is not resistant to alternate-account boosting. By default ranked records are server-memory only: free Render restart/redeploy clears them. For durable single-instance storage, configure RANK_DATA_FILE to an absolute path on a mounted persistent disk (parent directory must exist). Do not commit ranking data or secrets to GitHub. No database is automatically provisioned. A production-wide global ladder requires durable storage, account recovery and anti-abuse controls.
+
+Deploy from the repository root folder `WorD_v1.4_private_ranked`, then set Render Root Directory to that exact folder. Keep existing npm install and npm start commands. No new dependency or local installation.
+
+## v1.4.2 — Private Ranked Rooms
+Choose Casual or Ranked before creating a private room. Casual retains all configurable modes. Ranked uses fixed Classic rules: 5 rounds, 30 seconds, +5 first-answer bonus, duplicate letters allowed, no modifiers. Friends join by room code or invitation URL and see the room type before pressing Ready. Ranked guest profiles are created automatically when needed. Both public and private ranked matches use the same server RP and leaderboard. Leaving before the match begins has no penalty; leaving/disconnecting after it starts uses existing forfeit rules. The host can rematch when all original players remain connected. A ranked identity cannot participate in two ranked rooms at once. Use separate browser profiles/private windows for different players on the same device. Public matchmaking remains available. Private ranked rooms intentionally allow repeat opponents, so the leaderboard is for friendly competition and is vulnerable to collusion/boosting. No changes to the free Render storage limitation: RP may reset upon restart or redeployment unless persistent storage is configured.
+
+## v1.4.3 — Modifier checkboxes
+Choose any compatible combination of modifiers with independent checkboxes. Classic and Solo support all seven; Vocabulary Master and Survival support the four puzzle modifiers. Other modes and Ranked remain fixed. Combo and Underdog bonuses apply before Double Points. Mystery cannot reveal the forbidden letter. Existing single-modifier API requests are accepted. Upload the `WorD_v1.4_checkboxes` folder at repository root and select it as Render Root Directory.
+
+## v1.5 Account & Cosmetics update
+See [SETUP-v1.5.md](SETUP-v1.5.md) for the current Google sign-in, database, migration and deployment instructions. Older deployment notes below describe earlier releases.
+
+### v1.5.1
+Public profile inspection (click player names), earned rank crest avatars, peak RP tracking and explicit sign-in configuration status. Account stats and cosmetics use the existing cloud storage; no database schema change is required. See SETUP-v1.5.md.
+
+## v1.5.3 — Minimal favicon edition
+Based on v1.5.1. Original header retained; browser favicon and Apple touch icon added. No account or database changes. Set Render root directory to `WorD_v1.5_favicon`.
+
+
+## v1.5.4 — Search visibility
+
+Deploy this folder (`WorD_v1.5_seo`) on the existing Render service. Keep the existing cloud environment variables and database. This version adds Google Search Console verification, homepage metadata, canonical URL, public game instructions, a sitemap, robots.txt, and a social sharing image. After deployment, verify the URL-prefix property `https://word-p3p5.onrender.com/` in Search Console, submit `sitemap.xml` in Sitemaps, and request indexing of the homepage through URL Inspection. Retain the verification tag in future releases. Google determines whether and when to index the site. Invite URLs are marked noindex.
+
+## v1.6 — Dictionary & progression polish
+
+The offline dictionary now contains 82,488 playable entries. See `DICTIONARY-POLICY.md` for the criteria, additions, exclusions and limitations. All modes use the same refined lexicon; previously recorded results are untouched. Existing daily puzzles and solution counts may change when the lexicon changes. Results cards show the player's round XP; a dismissible, session-local progress feed announces earned XP, level-ups, each newly unlocked cosmetic, RP changes, rank promotions/demotions and newly earned rank crests. It uses changes in existing authoritative cloud profiles (or browser guest XP/server guest rank) and does not re-award rewards. Existing storage keys, Google OAuth and Supabase settings are unchanged. The feed itself is not a persistent notification history. Upload the top-level `WorD_v1.6` directory, then set Render Root Directory to that value. Keep existing environment variables. Google verification and SEO routes remain unchanged.
+
+### v1.8.1 — Progression and home layout
+- Gameplay-first home: nickname, room creation/join/spectate, solo and daily play first; ranked arena next, then settings/modifiers and cosmetics; live community snapshot at the bottom.
+- 26 existing titles grouped into Beginner (1–9), Advanced (12–28), Epic (30–55), Mythic (60–85), Divine (90–100). Color-coded title collection, profile, inspection, multiplayer and reward displays. No unlock changes.
+- Scrollable RP track: 85 divisions and conditional Omega at 8,500 RP plus unique #1. Milestones show current rank, achieved divisions and RP remaining; click for original crest previews. RP track follows current RP, not peak RP or permanently earned crests.
+- No database migrations or environment variable changes required.
+
+### v1.9 — Scaling XP and RP
+- XP to move from Level L to L+1 is `100 + 10*(L-1)`. Level 100 requires 58,410 cumulative XP. Levels continue beyond 100; current cosmetic catalog still ends at 100.
+- RP to move from zero-based division index i to the next is `100 + 5*i`. Legendary begins at 25,830 RP; Omega requires 26,350 RP and unique server-wide #1. XP and RP earnings per round/match are unchanged. The RP timeline and XP bars use the new thresholds.
+- On first startup existing server profiles are converted once, preserving level, division, proportion of progress within the current interval (rounded down to a whole point), peak-rank crest ownership and order of RP including Omega. Browser guest XP is converted on next page load. Version markers (`xpCurve:2` in stats and `rpCurve:2` on ranked profiles) prevent re-conversion. Point totals may increase on migration; this is a rescaling, not earned match rewards.
+- Existing database schema and environment variables remain unchanged. Back up the `word_state` row before deployment. Do not roll back to an earlier build against the migrated data without restoring the pre-upgrade backup: older builds interpret the new points under the old curve.
+- Deploy the `WorD_v1.9_scaling` folder. The homepage layout, rank artwork, title tiers, spectator mode and SEO verification are unchanged.
