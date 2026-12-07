@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /api
+Sitemap: https://word-p3p5.onrender.com/sitemap.xml
