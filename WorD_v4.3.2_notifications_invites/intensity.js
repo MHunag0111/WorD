@@ -1,0 +1,8 @@
+'use strict';
+const formats=Object.freeze(Object.fromEntries([
+ ['relaxed','Relaxed',60,0.5,'Very low','#79cb9b'],['tactical','Tactical',45,0.75,'Low','#8fd4d0'],['standard','Standard',30,1,'Normal','#88b9ff'],['rapid','Rapid',20,1.5,'High','#d1a3ff'],['blitz','Blitz',15,2,'Very high','#ffae65'],['hyper','Hyper',10,3,'Extreme','#ff737f']
+].map(([id,name,seconds,multiplier,risk,color])=>[id,Object.freeze({id,name,seconds,multiplier,risk,color})])));
+function format(id='standard'){if(typeof id!=='string'||!Object.hasOwn(formats,id))throw Error('Choose a valid Ranked format.');return formats[id]}
+function scaleRP(value,id){return Math.sign(value)*Math.round(Math.abs(value)*format(id).multiplier)||0}
+function rankedSettings(id){const f=format(id);return {mode:'classic',rounds:5,seconds:f.seconds,duplicates:true,bonus:5,soloLetters:3,partyTiles:0,modifiers:[],rankFormat:f.id}}
+module.exports={formats,format,scaleRP,rankedSettings};
