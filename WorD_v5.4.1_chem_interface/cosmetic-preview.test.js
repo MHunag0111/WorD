@@ -67,11 +67,12 @@ test('rarity grouping preserves source labels, artwork and equip behavior; devel
 {
 const html=fs.readFileSync('public/index.html','utf8');
 const collectionCode=html.slice(html.indexOf('function collectionItems('),html.indexOf('function previewAccessory('));
-const galleryCode=html.slice(html.indexOf('function cosmeticGalleryUI('),html.indexOf('\n',html.indexOf('function cosmeticGalleryUI(')));
+const galleryCode=html.slice(html.indexOf('function cosmeticCard('),html.indexOf('\n',html.indexOf('function cosmeticGalleryUI(')));
 const previewCode=html.slice(html.indexOf('function previewAccessory('),html.indexOf('\n',html.indexOf('function previewAccessory(')));
-test('seven independent native disclosures replace all profile cosmetic dropdowns and category tabs',()=>{
+test('eight tab-controlled cosmetic panels replace independent disclosures',()=>{
  const body=html.slice(html.indexOf('<div class="cosmetic-collections">'),html.indexOf('<h3 style="margin-top:16px">Your vocabulary collection'));
- assert.equal((body.match(/<details class="cosmetic-section"/g)||[]).length,7);
+ assert.equal((body.match(/<details class="cosmetic-section"/g)||[]).length,8);
+ assert.equal((body.match(/data-cosmetic-tab=/g)||[]).length,8);
  for(const key of ['skin','bg','victory','frame','banner','symbol'])assert.match(body,new RegExp('<details class="cosmetic-section" id="collection-'+key+'"><summary>.*?id="equipped-'+key+'".*?id="count-'+key+'".*?id="gallery-'+key+'"'));
  assert.match(body,/id="titleCollection"><summary>.*?id="equipped-title".*?id="titleGallery"/);
  assert.doesNotMatch(body,/<details[^>]*\bopen\b/);
@@ -86,24 +87,31 @@ function fixture(){
  const context={catalog,appearance,fortuneData:{catalog:{cosmetics:[{key:'skin',value:'reward',name:'Owned box'},{key:'skin',value:'event',name:'Event',event:true},{key:'skin',value:'dev',name:'Developer',developer:true}]}},fortuneOwned:(key,id)=>owned.has(id),fortuneTrial:(key,id)=>trials.has(id),cosmeticEligible:(key,id,min)=>min<=1||trials.has(id)||(key==='frame'&&id==='divine'),cosmeticSaved:(key,id)=>key==='frame'&&id==='divine',level:()=>1,legacyCosmetics:{frame:'divine'},collectionKeys:['skin','bg','victory','frame','banner','symbol'],gallerySignatures:{},$,el,txt:(id,text)=>{$(id).text=text},isAnimated:()=>false,accessoryArt:(key,id)=>({key,id}),profile:{xp:0},xpThreshold:n=>n*50,show:(id,visible)=>{$(id).visible=visible},chooseLook:async(key,id)=>{calls.push([key,id]);appearance[key]=id;if(key==='symbol')appearance.crest=null}};
  context.emblemMotionFamilies=JSON.parse(html.match(/const emblemMotionFamilies=(\{[^\n]+?\});/)[1]);const ctx=vm.createContext(context);vm.runInContext("const collectionTiers=['Common','Uncommon','Rare','Epic','Legendary','Mythic','Exclusive'];\n"+html.match(/function rarityTag\([^\n]+/)[0]+'\n'+html.match(/function levelCollectionRarity\([^\n]+/)[0]+'\n'+collectionCode+'\n'+galleryCode+'\n'+previewCode,ctx);return {ctx,nodes,owned,trials,appearance,calls};
 }
-test('all six accessory collections populate once, preserve equipment, and exclude unowned reward cards',()=>{
+test('all six accessory collections populate once, preserve equipment, list public locked rewards and hide unowned developer items',()=>{
  const {ctx,nodes,owned,appearance}=fixture();vm.runInContext('cosmeticGalleryUI()',ctx);
- for(const key of ['skin','bg','victory','frame','banner','symbol'])assert.equal(nodes['gallery-'+key].children.filter(n=>n.tag==='button').length,catalog[key].length+(key==='skin'?1:0)-(key==='symbol'?1:0));
- assert.equal(nodes['equipped-symbol'].text,'Equipped: Rank crest');assert.equal(nodes['gallery-victory'].children[0].attrs['aria-pressed'],'true');
- assert.ok(nodes['gallery-frame'].children.some(b=>b.children[1].text==='Divine radiance'&&b.children[2].text==='Preserved'));
- assert.equal(nodes['gallery-skin'].children.at(-1).children[1].text,'Owned box');
- owned.add('dev');appearance.skin='dev';vm.runInContext('cosmeticGalleryUI()',ctx);assert.equal(nodes['equipped-skin'].text,'Equipped: Developer');assert.equal(nodes['gallery-skin'].children.length,catalog.skin.length+2);
- owned.clear();vm.runInContext('cosmeticGalleryUI()',ctx);assert.equal(nodes['gallery-skin'].children.length,catalog.skin.length);
+ for(const key of ['skin','bg','victory','frame','banner','symbol'])assert.equal(nodes['gallery-'+key].children.filter(n=>n.tag==='article').length,catalog[key].length+(key==='skin'?2:0)-(key==='symbol'?1:0));
+ assert.equal(nodes['equipped-symbol'].text,'Equipped: Rank crest');assert.equal(nodes['gallery-victory'].children[0].dataset.equipped,'true');
+ assert.ok(nodes['gallery-frame'].children.some(b=>b.children[1].text==='Divine radiance'&&b.children[3].text==='Preserved ✓'));
+ assert.equal(nodes['gallery-skin'].children.at(-2).children[1].text,'Owned box');assert.equal(nodes['gallery-skin'].children.at(-1).children.at(-1).disabled,true);
+ owned.add('dev');appearance.skin='dev';vm.runInContext('cosmeticGalleryUI()',ctx);assert.equal(nodes['equipped-skin'].text,'Equipped: Developer');assert.equal(nodes['gallery-skin'].children.length,catalog.skin.length+3);
+ owned.clear();vm.runInContext('cosmeticGalleryUI()',ctx);assert.equal(nodes['gallery-skin'].children.length,catalog.skin.length+2);
 });
 test('legacy emoji avatar displays as Monogram and is absent from the Original gallery',()=>{
  const {ctx,nodes,appearance}=fixture();appearance.symbol='emoji';appearance.crest=null;
  vm.runInContext('cosmeticGalleryUI()',ctx);
  assert.equal(nodes['equipped-symbol'].text,'Equipped: Monogram');
- assert.equal(nodes['gallery-symbol'].children.filter(n=>n.tag==='button').length,catalog.symbol.length-1);
- assert.ok(!nodes['gallery-symbol'].children.some(b=>b.tag==='button'&&b.children[1].text==='Emoji avatar'));
+ assert.equal(nodes['gallery-symbol'].children.filter(n=>n.tag==='article').length,catalog.symbol.length-1);
+ assert.ok(!nodes['gallery-symbol'].children.some(b=>b.tag==='article'&&b.children[1].text==='Emoji avatar'));
  assert.equal(nodes['count-symbol'].text,'1 / '+(catalog.symbol.length-1)+' unlocked · Select a cosmetic to preview');
  assert.equal(clean({symbol:'emoji'},0).symbol,'emoji');
  assert.doesNotMatch(html,/id=\"avatars\"/);assert.match(html,/look\?\.symbol==='emoji'\)look=\{\.\.\.look,symbol:'initial'\}/);
+});
+test('gallery direct equip rechecks entitlements, locked items stay previewable, and counts are accurate',async()=>{
+ const {ctx,nodes,owned,calls}=fixture();vm.runInContext('cosmeticGalleryUI()',ctx);
+ const cards=nodes['gallery-skin'].children,find=id=>cards.find(c=>c.dataset.item===id);
+ assert.equal(nodes['cosmetic-total-skin'].text,'· 2/'+(catalog.skin.length+2));
+ assert.equal(find('event').children.at(-1).disabled,true);assert.equal(typeof find('event').children[0].onclick,'function');
+ const equip=find('reward').children.at(-1);owned.clear();await equip.onclick();assert.deepEqual(calls,[]);owned.add('reward');await equip.onclick();assert.deepEqual(calls,[['skin','reward']]);
 });
 test('victory and reward previews enforce unlocks and recheck ownership before equipping',async()=>{
  const {ctx,nodes,owned,appearance,calls}=fixture();vm.runInContext("previewAccessory('victory','gold')",ctx);assert.equal(nodes.cosmeticPreviewStatus.textContent,'Locked · Level 5');assert.equal(nodes.equipPreview.visible,false);await nodes.equipPreview.onclick();assert.deepEqual(calls,[]);
