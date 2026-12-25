@@ -123,7 +123,7 @@ html[data-studio] :is(#nestedNav .nav-primary, main > nav) button {
     box-shadow: none;
     white-space: normal;
   }
-  html[data-studio="word"] #nestedNav .nav-primary button[aria-pressed=true],
+  html[data-studio="word"] #home:not([hidden]) #nestedNav .nav-primary button[aria-pressed=true],
   html[data-studio="chem"] main > nav button.active {
     color: var(--ink);
     background: color-mix(in srgb, var(--studio-accent) 16%, var(--studio-rail));
