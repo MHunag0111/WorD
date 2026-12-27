@@ -14,7 +14,16 @@ const cosmetics=[
 ].map(([id,name,key,r,arena])=>({id,name,key,r,arena,value:key==='title'?name:id}));
 // Event-only collectibles never enter random box drop pools.
 const eventCosmetics=[['foundingplayer','Founding Player','title',3],['eventgenesis','Genesis','symbol',3],['anniversaryradiance','Anniversary Radiance','frame',3],['fortunefestival','Fortune Festival','banner',2],['developertribute','Developer’s Tribute','skin',2],['eternallegacy','Eternal Legacy','bg',3]].map(([id,name,key,r])=>({id,name,key,r,event:true,value:key==='title'?name:id}));
-const allCosmetics=[...cosmetics,...eventCosmetics];
+// Shop-only permanent cosmetics; excluded from random drops and giveaways.
+const shopCosmetics=[
+ ['shopauroratile','Aurora Mosaic','skin',2],
+ ['shopstarbanner','Starlight Archive','banner',3],
+ ['shopmoonbg','Moonlit Atlas','bg',3],
+ ['shopsabletile','Gilded Eclipse','skin',3],
+ ['shopopalbanner','Opaline Horizon','banner',2],
+ ['shopdawnbg','Crystalline Dawn','bg',3]
+].map(([id,name,key,r])=>({id,name,key,r,value:id,shopExclusive:true}));
+const allCosmetics=[...cosmetics,...eventCosmetics,...shopCosmetics];
 function init(p){return p.fortune??={boxes:{},champions:[],cards:{},owned:[],effects:{},history:[],events:{},daily:{},trial:null};}
 const day=t=>new Date(t).toISOString().slice(0,10);
 const week=t=>{const d=new Date(t);return day(t-((d.getUTCDay()+6)%7)*DAY)};
@@ -35,4 +44,4 @@ function use(p,b,at=Date.now(),rng=crypto.randomInt){const f=init(p),op=b.operat
 function startMatch(p,r,player,at=Date.now()){if(!p?.google||r.settings.kids||player.fortuneMatch===r.matchId)return;const f=init(p);player.fortuneMatch=r.matchId;player.fortune={};player.fortuneBase=0;for(const id of ['triple','scholar','precision','victory','traveler','oracle','protector','guardian']){if(!f.effects[id])continue;if(['traveler','oracle'].includes(id)&&r.settings.mode!=='solo')continue;if(id==='victory'&&r.players.length<2)continue;if(['protector','guardian'].includes(id)&&!r.ranked)continue;player.fortune[id]=true;if(!['protector','guardian'].includes(id))delete f.effects[id]}if(player.fortune.oracle)player.fortune.hints=3;if(player.fortune.traveler)r.settings.seconds+=15}
 function roundXP(p,player,base,first,at=Date.now(),solved=true){const f=init(p),fx=player.fortune||{};let extra=0;if(fx.triple)player.fortuneBase=(player.fortuneBase||0)+base;else if(f.effects.xpUntil>at)extra=Math.round(base*(f.effects.xpMultiplier-1));return base+extra+(fx.scholar&&solved?5:0)+(fx.precision&&first?10:0)}
 function protect(p,player,delta,eligible,at=Date.now()){if(!eligible||delta>=0)return delta;const f=init(p),id=player.fortune?.guardian?'guardian':player.fortune?.protector?'protector':null;if(!id||!f.effects[id])return delta;const w=week(at);if(f.protectionWeek!==w){f.protectionWeek=w;f.protectionUsed=0}if(f.protectionUsed>=2)return delta;const saved=Math.min(id==='guardian'?15:10,Math.round(-delta*(id==='guardian'?.5:.25)));if(!saved)return delta;f.protectionUsed++;delete f.effects[id];log(f,'RP protection saved '+saved+' RP',at);return delta+saved}
-module.exports={init,grant,achievement,completed,ranked,view,use,allowed,cleanTrial,startMatch,roundXP,protect,cards,cosmetics,eventCosmetics,ordinary,arenas,weights};
+module.exports={init,grant,achievement,completed,ranked,view,use,allowed,cleanTrial,startMatch,roundXP,protect,cards,cosmetics,eventCosmetics,shopCosmetics,ordinary,arenas,weights};
