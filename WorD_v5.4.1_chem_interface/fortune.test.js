@@ -11,3 +11,42 @@ test('effects apply only to gameplay XP; RP protection capped per week, no forfe
 test('daily and weekly rewards idempotent, solo effects isolated, cosmetic trials expire',()=>{const a=p(),player={publicId:'x',solved:5},r={naturalCompletion:true,settings:{mode:'daily'},dailyCompleted:true,day:'2026-12-07',players:[player]};f.completed(a,r,player,['x'],false,500,t);f.completed(a,r,player,['x'],false,500,t);assert.equal(a.fortune.boxes.common,1);assert.equal(a.fortune.boxes.epic,1);a.fortune.cards={pass:1,oracle:1,traveler:1};f.use(a,{operation:'activate',card:'pass',key:'title',value:'The First Word'},t);assert(f.allowed(a,'title','The First Word',t));a.look.title='The First Word';assert(f.cleanTrial(a,t+day));assert.notEqual(a.look.title,'The First Word');f.use(a,{operation:'activate',card:'oracle'},t);f.use(a,{operation:'activate',card:'traveler'},t);f.startMatch(a,{...r,matchId:'d'},player,t);assert(!player.fortune.oracle);const solo={matchId:'s',settings:{mode:'solo',seconds:30},players:[player]};f.startMatch(a,solo,player,t);assert.equal(player.fortune.hints,3);assert.equal(solo.settings.seconds,45);f.startMatch(a,solo,player,t);assert.equal(solo.settings.seconds,45)});
 
 test('Emerald Fortune is Legendary across box rewards and collections, retains ownership and supports tile motion',()=>{const a=p(),c=f.cosmetics.find(x=>x.id==='emeraldfortune');assert.equal(c.r,3);assert.equal(c.value,'emeraldfortune');f.init(a).owned.push(c.id);assert(f.allowed(a,'skin',c.value));const collection=require('./collections').page(a,{kind:'cosmetics',rarity:'Legendary',query:'Emerald Fortune'});assert.equal(collection.total,1);assert.equal(collection.rows[0].owned,true);assert.equal(collection.rows[0].rarity,'Legendary');const b=p();f.grant(b,'legendary',t);const index=f.cosmetics.filter(x=>x.r===3&&!x.arena).findIndex(x=>x.id===c.id);const result=f.use(b,{operation:'open',type:'legendary'},t,rng(99,99,index)).rewards[0];assert.equal(result.id,c.id);assert.equal(result.r,3);assert(f.allowed(b,'skin',c.value));const html=require('node:fs').readFileSync('public/index.html','utf8');assert.match(html,/\|\|\['emeraldfortune','wingdestiny'/);assert.match(html,/\.tile\.emeraldfortune::before\{[^}]*animation:emeraldFortuneCurrent/);assert.match(html,/\.tile\.emeraldfortune::after\{[^}]*animation:emeraldFortuneFiligree/);assert.match(html,/data-cosmetic-motion=off\] \.tile\.emeraldfortune::before/);assert.match(html,/@media\(prefers-reduced-motion:reduce\)\{\.tile\.emeraldfortune::before/);});
+
+test('ordinary batch: all boxes are rolled independently, mixed purchased/earned accounting is preserved, and retries replay safely',()=>{
+ const e=require('./economy'),a=p(),at=t; e.init(a,at);e.credit(a,50000,'test',at);
+ for(let i=0;i<3;i++)f.grant(a,'rare',at);
+ e.purchase(a,'box:rare','batch-test-purchase-01',at);e.purchase(a,'box:rare','batch-test-purchase-02',at);
+ const before=structuredClone(a),sequential=structuredClone(a);
+ let expectedLC=0;const expected=[];
+ for(let i=0;i<5;i++){
+  const action={operation:'open',type:'rare'},oldXP=sequential.stats.xp,purchased=(sequential.economy.purchased.rare||0)>0;
+  const result=f.use(sequential,action,at,()=>0);expectedLC+=e.boxReward(sequential,action,result,oldXP,purchased,at,()=>0);expected.push(...result.rewards);
+ }
+ const request={operation:'openBatch',type:'rare',quantity:5,order:'batch-test-opening-01'},result=f.batchOpen(a,request,at,()=>0);
+ assert.equal(result.boxesOpened,5);assert.deepEqual(result.rewards,expected);assert.equal(result.lc,expectedLC);assert.deepEqual(a.stats,sequential.stats);assert.deepEqual(a.economy,sequential.economy);assert.equal(a.fortune.boxes.rare,0);assert.equal(a.economy.purchased.rare,0);
+ assert.equal(before.fortune.boxes.rare,5);const persisted=JSON.parse(JSON.stringify(a));
+ const replay=f.batchOpen(persisted,request,at+day,()=>{throw Error('must not roll on replay')});assert.deepEqual(replay.rewards,result.rewards);assert.deepEqual(persisted,a);
+ assert.throws(()=>f.batchOpen(a,{...request,quantity:1},at),/reference already used/);
+});
+test('batch quantity validation, max inventory, rollback on failure, and no partial consumption',()=>{
+ const a=p(),e=require('./economy');e.init(a,t);f.init(a).boxes.common=100;
+ const request={operation:'openBatch',type:'common',quantity:100,order:'batch-100-boxes-01'};
+ for(const quantity of [0,-1,1.5,101,'5',null])assert.throws(()=>f.batchOpen(a,{...request,quantity},t),/Invalid batch/);
+ assert.throws(()=>f.batchOpen(a,{...request,type:'__proto__'},t),/Invalid batch/);
+ const before=structuredClone(a);let rolls=0;
+ assert.throws(()=>f.batchOpen(a,{...request,quantity:5},t,()=>{if(++rolls>9)throw Error('simulated roll failure');return 0}),/simulated roll failure/);assert.deepEqual(a,before);
+ const res=f.batchOpen(a,request,t,()=>0);assert.equal(res.boxesOpened,100);assert.equal(res.rewards.length,100);assert.equal(a.fortune.boxes.common,0);
+ assert.throws(()=>f.batchOpen(a,{...request,order:'batch-100-boxes-02'},t),/Not enough boxes/);
+ assert.equal(f.view(a,t).batchReceipts,undefined);
+});
+test('batch-ready Champion Boxes never bypass sealed or running timers and roll three rewards per box',()=>{
+ const a=p(),e=require('./economy');e.init(a,t);const ids=['a','b','c','d','e'].map(x=>x.repeat(24));
+ f.init(a).champions=ids.map((id,i)=>({id,type:'hyper',earned:t-day,readyAt:i<3?t:i===3?null:t+60000}));
+ const before=structuredClone(a),request={operation:'openChampionBatch',boxes:ids.slice(0,3),order:'champion-batch-test-01'};
+ assert.throws(()=>f.batchOpen(a,{...request,boxes:[ids[0],ids[0]]},t),/Invalid batch/);
+ assert.throws(()=>f.batchOpen(a,{...request,boxes:[ids[0],ids[3]]},t),/not ready/);
+ assert.throws(()=>f.batchOpen(a,{...request,boxes:[ids[0],ids[4]]},t),/not ready/);assert.deepEqual(a,before);
+ const result=f.batchOpen(a,request,t,()=>0);assert.equal(result.boxesOpened,3);assert.equal(result.rewards.length,9);assert.deepEqual(a.fortune.champions.map(x=>x.id),ids.slice(3));assert.ok(a.fortune.champions[0].readyAt===null&&a.fortune.champions[1].readyAt>t);
+ assert.throws(()=>f.batchOpen(a,{...request,order:'champion-batch-test-02'},t),/not ready/);
+ assert.deepEqual(f.batchOpen(a,request,t).rewards,result.rewards);
+});
