@@ -39,5 +39,31 @@ test('skipping a multi-reward cinematic opening or batch opening switches to the
  for(let i=0;i<rewards.length;i++)await ctx.fortuneReveal();assert.equal($('fortuneRevealAll').hidden,false);assert.equal($('fortuneRevealAll').textContent,'View all rewards');
  ctx.fortuneSkip();assert.equal($('fortuneCinema').hidden,true);assert.equal($('fortuneStaticCards').children.length,3);
  $('fortuneRevealDialog').close();await ctx.fortuneOpenReveal(Array.from({length:10},(_,i)=>reward(i)),'10 Common Surprise Boxes','gray',undefined,true,{boxes:10,lc:400});
- assert.equal($('fortuneRevealDialog').dataset.revealMode,'instant');assert.equal($('fortuneCinema').hidden,true);assert.equal($('fortuneBatchMeta').hidden,false);assert.equal($('fortuneStaticCards').children.length,10);
+ assert.equal($('fortuneRevealDialog').dataset.revealMode,'cinematic');assert.equal($('fortuneCinema').hidden,false);assert.equal($('fortuneRevealStage').hidden,false);assert.equal($('fortuneBatchMeta').hidden,false);
+ assert.equal($('fortuneRevealAll').hidden,false);assert.equal($('fortuneRevealNext').disabled,false);assert.equal($('fortuneRevealNext').textContent,'Reveal first card');assert.equal($('fortuneRevealCounter').textContent,'0 / 10 rewards revealed');assert.equal($('fortuneStaticCards').hidden,true);
+ await ctx.fortuneReveal();assert.equal($('fortuneRevealCounter').textContent,'1 / 10 rewards revealed');assert.equal($('fortuneRevealDialog').dataset.revealMode,'cinematic');assert.equal($('fortuneRevealNext').textContent,'Reveal next card');
+ ctx.fortuneSkip();assert.equal($('fortuneRevealDialog').dataset.revealMode,'instant');assert.equal($('fortuneCinema').hidden,true);assert.equal($('fortuneStaticCards').children.length,10);
+});
+
+test('batch opening preserves the complete animated sequence for five Champion boxes',async()=>{
+ const {ctx,$}=fixture(false),rewards=Array.from({length:15},(_,i)=>reward(i));
+ let animationCalls=0;ctx.fortuneAnimate=async()=>{animationCalls++;return true};
+ await ctx.fortuneOpenReveal(rewards,'5 Champion Boxes','gold',undefined,true,{boxes:5,lc:0});
+ assert.ok(animationCalls>0);assert.equal($('fortuneRevealCounter').textContent,'0 / 15 rewards revealed');assert.equal($('fortuneRevealAll').hidden,false);
+ for(let i=0;i<rewards.length;i++){const before=animationCalls;await ctx.fortuneReveal();assert.ok(animationCalls>before);assert.equal($('fortuneRevealCounter').textContent,(i+1)+' / 15 rewards revealed');assert.equal($('fortuneRevealDialog').dataset.revealMode,'cinematic')}
+ assert.equal($('fortuneRevealNext').textContent,'Finish');assert.equal($('fortuneRevealAll').textContent,'View all rewards');
+ ctx.fortuneSkip();assert.equal($('fortuneStaticCards').children.length,15);
+});
+test('batch honors reduced motion and shows all rewards immediately',async()=>{
+ const {ctx,$}=fixture(true),rewards=Array.from({length:5},(_,i)=>reward(i));
+ await ctx.fortuneOpenReveal(rewards,'5 Surprise Boxes','gray',undefined,true,{boxes:5,lc:0});
+ assert.equal($('fortuneRevealDialog').dataset.revealMode,'instant');assert.equal($('fortuneCinema').hidden,true);assert.equal($('fortuneStaticCards').children.length,5);
+});
+test('skipping while batch chest animation is running does not reopen the cinematic panel',async()=>{
+ const {ctx,$}=fixture(false),rewards=Array.from({length:5},(_,i)=>reward(i));
+ let resolveCharge;const chargeGate=new Promise(resolve=>{resolveCharge=resolve});
+ ctx.fortuneAnimate=()=>chargeGate;
+ const opening=ctx.fortuneOpenReveal(rewards,'5 Surprise Boxes','gray',undefined,true,{boxes:5,lc:0});
+ assert.equal($('fortuneRevealAll').hidden,false);ctx.fortuneSkip();resolveCharge(true);await opening;
+ assert.equal($('fortuneRevealDialog').dataset.revealMode,'instant');assert.equal($('fortuneCinema').hidden,true);assert.equal($('fortuneStaticCards').children.length,5);assert.equal($('fortuneRevealNext').textContent,'Finish');
 });
