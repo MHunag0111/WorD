@@ -41,17 +41,17 @@ function render({owner=false,owned=[],appearance={}}={}){
 const cardsIn=section=>section.children[1].children.filter(x=>x.cls==='fortune-item');
 test('box and event cosmetics are grouped once in four ascending rarity sections, including empty Common',()=>{
  const {root,f,fortuneColors}=render({owned:['fortunechosen','foundingplayer']});
- assert.equal(root.children.length,2);const [heading,...sections]=root.children[0].children;
+ assert.equal(root.children.length,4);assert.equal(cardsIn(root.children[1]).length,4);assert.equal(cardsIn(root.children[2]).length,4);const [heading,...sections]=root.children[0].children;
  assert.equal(heading.text,'Box & official event cosmetics · 2 / 28');
  assert.deepEqual(sections.map(s=>s.children[0].text),['Common · 0 / 0 owned','Rare · 1 / 4 owned','Epic · 0 / 10 owned','Legendary · 1 / 14 owned']);
  assert.deepEqual(sections.map(s=>cardsIn(s).length),[0,4,10,14]);
  assert.equal(sections[0].children[1].children[0].text,'No Common cosmetics currently available.');
- sections.forEach((s,r)=>{assert.equal(s.dataset.rarity,String(r));assert.equal(s.style['--fc'],fortuneColors[r]);assert.deepEqual(cardsIn(s).map(c=>c.children[1].text),f.catalog.cosmetics.filter(c=>c.r===r&&!c.shopExclusive&&!c.arcadeExclusive).map(c=>c.name));});
+ sections.forEach((s,r)=>{assert.equal(s.dataset.rarity,String(r));assert.equal(s.style['--fc'],fortuneColors[r]);assert.deepEqual(cardsIn(s).map(c=>c.children[1].text),f.catalog.cosmetics.filter(c=>c.r===r&&!c.seasonal&&!c.shopExclusive&&!c.arcadeExclusive).map(c=>c.name));});
  assert.match(html,/renderFortuneCosmetics\(root,f,cat,item\);/);
 });
 test('rarity grouping preserves source labels, artwork and equip behavior; developer collection remains separate',()=>{
  const {root,calls}=render({owner:true,owned:['fortunechosen','emeraldfortune','foundingplayer'],appearance:{title:'Fortune’s Chosen'}});
- assert.equal(root.children.length,3);const [collection,shop,dev]=root.children;assert.equal(shop.children[0].text,'Weekly Shop Collection · 0 / 6 owned');assert.equal(cardsIn(shop).length,6);assert(cardsIn(shop).every(c=>c.children[2].text.includes('Weekly shop exclusive')&&c.children[3].disabled));
+ assert.equal(root.children.length,5);const [collection,christmas,newyear,shop,dev]=root.children;assert.equal(cardsIn(christmas).length,4);assert.equal(cardsIn(newyear).length,4);assert.equal(shop.children[0].text,'Weekly Shop Collection · 0 / 6 owned');assert.equal(cardsIn(shop).length,6);assert(cardsIn(shop).every(c=>c.children[2].text.includes('Weekly shop exclusive')&&c.children[3].disabled));
  assert.equal(dev.children[0].text,'Developer Exclusive Collection · 6 / 6 owned');
  assert.equal(cardsIn(dev).length,6);assert(cardsIn(dev).every(c=>c.children[2].text.includes('Developer exclusive')));
  const cards=collection.children.slice(1).flatMap(cardsIn),find=name=>cards.find(c=>c.children[1].text===name);
@@ -142,7 +142,7 @@ test('shop panel groups available offers, removes owned cosmetics, and renders d
  const el=(tag,cls='',text='')=>({tag,cls,text,children:[],dataset:{},style:{setProperty(){}},append(...nodes){this.children.push(...nodes)},replaceChildren(...nodes){this.children=nodes},setAttribute(){}});
  const econPanel=el('section'),walletButton=el('button'),ctx=vm.createContext({el,econPanel,walletButton,lc:n=>n+' LC',kidsEdition:false,accountActive:true,economyData:d,page:'shop',nestedKey:'shop',econBusy:false,econSignature:'',econMessage:'',econOrder:null,s:null,session:null,rankSearching:false,accountBusy:false,fortuneBusy:false,saleOrder:null,shopRefreshing:false,shopExpired:()=>false,fortuneData:fortune.view(p),fortuneColors:['gray','blue','purple','gold'],fortuneChest:()=>el('svg'),accessoryArt:(k,v)=>el('div','art',v),emblem:()=>el('div','emblem'),cosmeticTypeName:k=>k,document:{createTextNode:s=>s}});
  vm.runInContext(source+'\nrenderEconomy()',ctx);
- const sections=econPanel.children.filter(n=>n.cls==='shop-section');assert.deepEqual(sections.map(n=>n.children[0].text),['Daily deals','Weekly exclusives','Weekly spotlight','Surprise Boxes','Cosmetic catalog']);
+ const sections=econPanel.children.filter(n=>n.cls==='shop-section');assert.deepEqual(sections.map(n=>n.children[0].text),['Christmas 2026 shop','Daily deals','Weekly exclusives','Weekly spotlight','Surprise Boxes','Cosmetic catalog']);
  const cards=sections.flatMap(section=>section.children[2].children||[]).filter(n=>n.cls==='shop-product');
  assert.equal(cards.length,d.shop.filter(x=>!x.owned).length);
  assert.ok(cards.every(c=>c.children[0].cls==='shop-preview'&&c.children[1].children.at(-1).cls==='shop-buy'));
