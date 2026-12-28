@@ -1,0 +1,24 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),S=require('./seasonal'),F=require('./fortune'),E=require('./economy');
+test('seasonal time windows, isolated source, ownership, completion, and legacy economy',()=>{
+ const p={stats:{xp:0},look:{},fortune:{boxes:{},champions:[],cards:{},owned:['existing'],effects:{},history:[],events:{},daily:{},trial:null}};
+ const f=F.init(p),a=S.EVENTS[0],b=S.EVENTS[1];
+ assert.equal(S.offers(f,a.start-1).length,0);assert.equal(S.offers(f,a.start).length,1);
+ assert.equal(S.offers(f,b.start).length,2);assert.equal(S.offers(f,a.end).length,1);assert.equal(S.offers(f,b.end).length,0);
+ assert.equal(F.cosmetics.some(c=>c.seasonal),false);assert.equal(F.eventCosmetics.some(c=>c.seasonal),false);
+ S.login(f,a.start-1);assert.deepEqual(f.owned,['existing']);
+ S.login(f,a.start);S.login(f,a.start);assert.equal(f.owned.length,2);
+ E.init(p,a.start);E.credit(p,10000,'test',a.start);
+ const offer=S.offers(f,a.start)[0];
+ assert.throws(()=>E.purchase(p,offer.id,'expired-order-00001',a.start-1,offer.price));
+ E.purchase(p,offer.id,'seasonal-order-00001',a.start,offer.price);
+ E.purchase(p,offer.id,'seasonal-order-00001',a.start,offer.price);
+ assert.equal(p.economy.balance,5000);
+ for(let n=0;n<9;n++)S.solved(f,a.start);
+ assert.equal(S.view(f,a.start)[0].items[2].owned,false);
+ E.solved(p,a.start);assert.equal(S.view(f,a.start)[0].items.every(i=>i.owned),true);
+ for(const c of S.cosmetics.filter(c=>c.seasonal===a.id))assert.equal(F.allowed(p,c.key,c.value,a.end),true);
+ const saved=JSON.parse(JSON.stringify(p));assert.equal(S.view(saved.fortune,b.end)[0].items.every(i=>i.owned),true);
+ assert.equal(S.view(f,a.end)[0].progress,10);S.solved(f,a.end);assert.equal(S.view(f,a.end)[0].progress,10);
+ assert.ok(f.owned.includes('existing'));
+});
