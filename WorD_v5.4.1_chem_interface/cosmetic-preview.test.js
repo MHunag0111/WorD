@@ -46,7 +46,7 @@ test('box and event cosmetics are grouped once in four ascending rarity sections
  assert.deepEqual(sections.map(s=>s.children[0].text),['Common · 0 / 0 owned','Rare · 1 / 4 owned','Epic · 0 / 10 owned','Legendary · 1 / 14 owned']);
  assert.deepEqual(sections.map(s=>cardsIn(s).length),[0,4,10,14]);
  assert.equal(sections[0].children[1].children[0].text,'No Common cosmetics currently available.');
- sections.forEach((s,r)=>{assert.equal(s.dataset.rarity,String(r));assert.equal(s.style['--fc'],fortuneColors[r]);assert.deepEqual(cardsIn(s).map(c=>c.children[1].text),f.catalog.cosmetics.filter(c=>c.r===r&&!c.shopExclusive).map(c=>c.name));});
+ sections.forEach((s,r)=>{assert.equal(s.dataset.rarity,String(r));assert.equal(s.style['--fc'],fortuneColors[r]);assert.deepEqual(cardsIn(s).map(c=>c.children[1].text),f.catalog.cosmetics.filter(c=>c.r===r&&!c.shopExclusive&&!c.arcadeExclusive).map(c=>c.name));});
  assert.match(html,/renderFortuneCosmetics\(root,f,cat,item\);/);
 });
 test('rarity grouping preserves source labels, artwork and equip behavior; developer collection remains separate',()=>{

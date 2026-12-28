@@ -23,7 +23,13 @@ const shopCosmetics=[
  ['shopopalbanner','Opaline Horizon','banner',2],
  ['shopdawnbg','Crystalline Dawn','bg',3]
 ].map(([id,name,key,r])=>({id,name,key,r,value:id,shopExclusive:true}));
-const allCosmetics=[...cosmetics,...eventCosmetics,...shopCosmetics];
+const arcadeCosmetics=[
+ ['arcadeclover','Lucky Clover','symbol',1,'Rare'],
+ ['arcadeillusion','Fortune’s Illusion','skin',2,'Epic'],
+ ['arcadeincarnate','Fortune Incarnate','frame',3,'Legendary'],
+ ['arcadearchitect','Architect of Destiny','title',3,'Mythic']
+].map(([id,name,key,r,arcadeTier])=>({id,name,key,r,arcadeTier,arcadeExclusive:true,value:key==='title'?name:id}));
+const allCosmetics=[...cosmetics,...eventCosmetics,...shopCosmetics,...arcadeCosmetics];
 function init(p){return p.fortune??={boxes:{},champions:[],cards:{},owned:[],effects:{},history:[],events:{},daily:{},trial:null};}
 const day=t=>new Date(t).toISOString().slice(0,10);
 const week=t=>{const d=new Date(t);return day(t-((d.getUTCDay()+6)%7)*DAY)};
@@ -72,4 +78,4 @@ function batchOpen(p,b,at=Date.now(),rng=crypto.randomInt){
 function startMatch(p,r,player,at=Date.now()){if(!p?.google||r.settings.kids||player.fortuneMatch===r.matchId)return;const f=init(p);player.fortuneMatch=r.matchId;player.fortune={};player.fortuneBase=0;for(const id of ['triple','scholar','precision','victory','traveler','oracle','protector','guardian']){if(!f.effects[id])continue;if(['traveler','oracle'].includes(id)&&r.settings.mode!=='solo')continue;if(id==='victory'&&r.players.length<2)continue;if(['protector','guardian'].includes(id)&&!r.ranked)continue;player.fortune[id]=true;if(!['protector','guardian'].includes(id))delete f.effects[id]}if(player.fortune.oracle)player.fortune.hints=3;if(player.fortune.traveler)r.settings.seconds+=15}
 function roundXP(p,player,base,first,at=Date.now(),solved=true){const f=init(p),fx=player.fortune||{};let extra=0;if(fx.triple)player.fortuneBase=(player.fortuneBase||0)+base;else if(f.effects.xpUntil>at)extra=Math.round(base*(f.effects.xpMultiplier-1));return base+extra+(fx.scholar&&solved?5:0)+(fx.precision&&first?10:0)}
 function protect(p,player,delta,eligible,at=Date.now()){if(!eligible||delta>=0)return delta;const f=init(p),id=player.fortune?.guardian?'guardian':player.fortune?.protector?'protector':null;if(!id||!f.effects[id])return delta;const w=week(at);if(f.protectionWeek!==w){f.protectionWeek=w;f.protectionUsed=0}if(f.protectionUsed>=2)return delta;const saved=Math.min(id==='guardian'?15:10,Math.round(-delta*(id==='guardian'?.5:.25)));if(!saved)return delta;f.protectionUsed++;delete f.effects[id];log(f,'RP protection saved '+saved+' RP',at);return delta+saved}
-module.exports={init,grant,achievement,completed,ranked,view,use,batchOpen,allowed,cleanTrial,startMatch,roundXP,protect,cards,cosmetics,eventCosmetics,shopCosmetics,ordinary,arenas,weights};
+module.exports={init,grant,achievement,completed,ranked,view,use,batchOpen,allowed,cleanTrial,startMatch,roundXP,protect,cards,cosmetics,eventCosmetics,shopCosmetics,arcadeCosmetics,ordinary,arenas,weights};
